@@ -753,9 +753,9 @@ public static partial class EchoesMapGenerator
         Cube(L.props, "Comptoir_Plateau", new Vector3((x0 + x1) * 0.5f, y + 1.06f, cz + 0.05f), new Vector3(x1 - x0 + 0.04f, 0.04f, 0.72f), Quaternion.identity, top, true, _layerFurniture);
         // Vitre au-dessus du comptoir, avec passe-documents au milieu
         float mid = (x0 + x1) * 0.5f, gap = 0.5f, gy0 = y + 1.08f, gy1 = y + 2.2f;
-        Cube(L.props, "Vitre_Accueil", new Vector3((x0 + mid - gap * 0.5f) * 0.5f, (gy0 + gy1) * 0.5f, cz), new Vector3(mid - gap * 0.5f - x0, gy1 - gy0, 0.02f), Quaternion.identity, glass, true, _layerWalls);
-        Cube(L.props, "Vitre_Accueil", new Vector3((mid + gap * 0.5f + x1) * 0.5f, (gy0 + gy1) * 0.5f, cz), new Vector3(x1 - mid - gap * 0.5f, gy1 - gy0, 0.02f), Quaternion.identity, glass, true, _layerWalls);
-        Cube(L.props, "Vitre_Accueil", new Vector3(mid, (gy0 + 0.25f + gy1) * 0.5f, cz), new Vector3(gap, gy1 - gy0 - 0.25f, 0.02f), Quaternion.identity, glass, true, _layerWalls);
+        Cube(L.props, "Vitre_Accueil", new Vector3((x0 + mid - gap * 0.5f) * 0.5f, (gy0 + gy1) * 0.5f, cz), new Vector3(mid - gap * 0.5f - x0, gy1 - gy0, 0.02f), Quaternion.identity, glass, true, _layerFurniture);   // hors calque Walls : Claire voit le joueur à travers
+        Cube(L.props, "Vitre_Accueil", new Vector3((mid + gap * 0.5f + x1) * 0.5f, (gy0 + gy1) * 0.5f, cz), new Vector3(x1 - mid - gap * 0.5f, gy1 - gy0, 0.02f), Quaternion.identity, glass, true, _layerFurniture);   // hors calque Walls : Claire voit le joueur à travers
+        Cube(L.props, "Vitre_Accueil", new Vector3(mid, (gy0 + 0.25f + gy1) * 0.5f, cz), new Vector3(gap, gy1 - gy0 - 0.25f, 0.02f), Quaternion.identity, glass, true, _layerFurniture);   // hors calque Walls : Claire voit le joueur à travers
         // Porte vitrée du personnel au bout du comptoir (fermée par le passe)
         var gdoor = BuildDoor(DoorsRoot(L), "Porte_Accueil", new Vector3(x1 + 0.02f, y + 0.01f, cz), 0f, r.xMax - 0.1f - x1 - 0.04f, 2.15f, glass, "la porte de l'accueil");
         gdoor.displayName = "la porte de l'accueil";
@@ -787,8 +787,18 @@ public static partial class EchoesMapGenerator
         claire.transform.SetParent(L.props, false);
         claire.transform.position = seat + new Vector3(-0.75f, 0f, 0.35f);   // à côté du fauteuil, face au comptoir
         claire.layer = _layerNpc;
-        if (EchoesCharacters.Spawn("Responsable", claire.transform, _layerNpc) != null)
+        var claireBody = EchoesCharacters.Spawn("Responsable", claire.transform, _layerNpc);
+        if (claireBody != null)
         {
+            // Réagit quand le joueur s'approche du guichet : se tourne, le regarde, le salue
+            var react = claireBody.AddComponent<ReceptionistReaction>();
+            react.detectionRadius = 3.5f;
+            react.loseRadius = 4.5f;
+            react.requireLineOfSight = true;
+            react.obstacleMask = 1 << _layerWalls;          // les murs bloquent, pas le comptoir ni la vitre
+            react.greetingLine = "Claire : Bonjour ! Si tu as besoin de quelque chose, je suis là jusqu'à 22 h.";
+            react.dialogueDuration = 3.5f;
+            react.greetCooldown = 45f;
             var col = claire.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0, 0.85f, 0); col.height = 1.7f; col.radius = 0.25f;
             claire.AddComponent<NPCAnimator>();

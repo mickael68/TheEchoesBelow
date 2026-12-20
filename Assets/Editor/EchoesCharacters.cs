@@ -186,6 +186,8 @@ public static class EchoesCharacters
         var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
         ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
         ctrl.AddParameter("Look", AnimatorControllerParameterType.Trigger);
+        ctrl.AddParameter("Greet", AnimatorControllerParameterType.Trigger);      // ReceptionistReaction
+        ctrl.AddParameter("PlayerNear", AnimatorControllerParameterType.Bool);
         var sm = ctrl.layers[0].stateMachine;
 
         var loco = ctrl.CreateBlendTreeInController("Deplacement", out var tree, 0);
@@ -211,8 +213,27 @@ public static class EchoesCharacters
             move.hasExitTime = false; move.duration = 0.25f;
             move.AddCondition(AnimatorConditionMode.Greater, 0.3f, "Speed");
         }
+        // Salut : "Waving" s'il a été téléchargé, sinon "Talking", joué une fois
+        var greet = Clip("Waving") ?? Clip("Talking");
+        if (greet != null)
+        {
+            var gs = sm.AddState("Salue");
+            gs.motion = greet;
+            var gin = loco.AddTransition(gs);
+            gin.hasExitTime = false; gin.duration = 0.25f;
+            gin.AddCondition(AnimatorConditionMode.If, 0f, "Greet");
+            gin.AddCondition(AnimatorConditionMode.Less, 0.1f, "Speed");
+            var gback = gs.AddTransition(loco);
+            gback.hasExitTime = true; gback.exitTime = 0.9f; gback.duration = 0.35f;
+        }
+
+        // Regard vers le joueur (OnAnimatorIK) : passe IK sur le calque de base
+        var layers = ctrl.layers;
+        layers[0].iKPass = true;
+        ctrl.layers = layers;
+
         EditorUtility.SetDirty(ctrl);
-        Debug.Log($"[Personnages] Contrôleur {ControllerPath} : Idle, Walking{(run != null ? ", Running" : "")}{(look != null ? ", Looking Around" : "")}.");
+        Debug.Log($"[Personnages] Contrôleur {ControllerPath} : Idle, Walking{(run != null ? ", Running" : "")}{(look != null ? ", Looking Around" : "")}{(greet != null ? ", salut : " + greet.name : "")}.");
     }
 
     /// Hauteur réelle (sommet de la tête → pieds) d'une instance, en mètres.
